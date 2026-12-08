@@ -28,7 +28,7 @@ export function RosterPanel({ op, now, locked, selected, armed, onTap, onSelect,
       className={`flex min-h-0 flex-col border-t-4 border-zinc-400 bg-white ${isOver ? 'bg-zinc-100' : ''}`}
     >
       <div className="border-b border-zinc-200 px-3 py-2">
-        <h2 className="text-xl font-bold text-zinc-700">소방서</h2>
+        <h2 className="text-xl font-bold text-zinc-700">부산소방재난본부</h2>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {STATIONS.map((station) => {

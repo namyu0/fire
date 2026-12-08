@@ -1,6 +1,6 @@
 {
-  "name": "디지털 소방 현장 지휘 시스템",
-  "short_name": "현장지휘",
+  "name": "화재 지휘 시스템",
+  "short_name": "화재 지휘",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

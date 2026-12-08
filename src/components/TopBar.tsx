@@ -23,7 +23,7 @@ export function TopBar({ op, stats, onEnd, onNew }: Props) {
   return (
     <header className="flex items-center border-b border-zinc-300 bg-white px-4 py-2">
       <div className="min-w-0 flex-1 pr-4">
-        <div className="truncate text-xl font-bold" title={op.siteName}>{op.siteName}</div>
+        <div className="truncate text-xl font-bold">화재 지휘 시스템</div>
         <div className="tabular text-sm text-zinc-500">
           {formatClock(op.startedAt)} 시작{!active && op.endedAt ? ` · ${formatClock(op.endedAt)} 종료` : ''}
           {stats.total.unconfirmedSquads > 0 && (
@@ -34,7 +34,7 @@ export function TopBar({ op, stats, onEnd, onNew }: Props) {
 
       <Item label="총 인원" value={`${stats.total.personnel}명`} />
       <Item label="Hot Zone" value={`${stats.hot.personnel}명 / ${stats.hot.squads}개`} className="text-red-700" />
-      <Item label="Safety Zone" value={`${stats.safety.personnel}명 / ${stats.safety.squads}개`} className="text-green-700" />
+      <Item label="Safety Zone" value={`${stats.safety.personnel}명 / ${stats.safety.squads}개`} />
 
       <div className="ml-4">
         {active ? (

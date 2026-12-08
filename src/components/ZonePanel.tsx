@@ -15,7 +15,7 @@ interface Props {
 
 const THEME = {
   hot: { title: 'Hot Zone', text: 'text-red-700', line: 'border-red-600', over: 'bg-red-50' },
-  safety: { title: 'Safety Zone', text: 'text-green-700', line: 'border-green-600', over: 'bg-green-50' },
+  safety: { title: 'Safety Zone', text: 'text-zinc-900', line: 'border-zinc-300', over: 'bg-zinc-50' },
 } as const;
 
 export function ZonePanel({ zone, stats, locked, armed, onTap, children }: Props) {

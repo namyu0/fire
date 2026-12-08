@@ -1,4 +1,4 @@
-# 디지털 소방 현장 지휘 시스템 (Digital Fireground Command System)
+# 화재 지휘 시스템
 
 부산소방재난본부 현장대응단장용 **태블릿(가로 모드) 오프라인 단독형** 현장 지휘 보드.
 자석·찍찍이 명찰 보드를 대체하여, 분대 카드를 Hot / Safety Zone으로 끌어 놓으면
@@ -6,21 +6,28 @@
 
 ## 실행
 
+필요: Node.js 20 이상 (https://nodejs.org), Git
+
 ```bash
-npm install        # 최초 1회 (이후 인터넷 불필요)
-npm run dev        # 개발 서버 (같은 Wi-Fi의 태블릿에서 http://<PC IP>:5173 접속 가능)
-npm test           # 타이머·인원 집계 규칙 단위 테스트
-npm run build      # dist/ 에 배포용 정적 파일 생성
-npm run preview    # 빌드 결과 확인
+git clone https://github.com/namyu0/fire.git
+cd fire
+git checkout claude/gallant-wright-xo11s6
+npm install
+npm run dev
 ```
 
-## 태블릿 오프라인 배포
+- PC 브라우저: `http://localhost:5173`
+- 같은 Wi-Fi의 태블릿: 터미널에 표시되는 `Network: http://192.168.x.x:5173` 주소로 접속 (PC 방화벽에서 5173 포트 허용 필요)
 
-`dist/`는 서버 코드가 없는 정적 파일이다. 서비스 워커(`sw.js`)가 모든 파일을 미리 캐시하므로
-**최초 1회 접속 후에는 인터넷 없이 실행**된다.
+기타 명령: `npm test`(규칙 테스트), `npm run build`(배포 파일 생성 → `dist/`), `npm run preview`(빌드 결과 확인)
 
-1. `dist/`를 HTTPS 정적 호스팅(내부망 서버 등)에 올린다. 서비스 워커는 HTTPS 또는 localhost에서만 동작한다.
-2. 태블릿 브라우저로 한 번 접속 → 메뉴에서 **"홈 화면에 추가(앱 설치)"**.
+## 태블릿 오프라인 설치
+
+개발 서버(`npm run dev`)는 PC가 켜져 있어야 한다. 인터넷·PC 없이 태블릿만으로 쓰려면:
+
+1. `npm run build` 후 `dist/` 폴더를 **HTTPS** 정적 호스팅(내부망 웹서버, GitHub Pages 등)에 올린다.
+   (오프라인 저장 기능은 브라우저 규칙상 HTTPS에서만 동작한다.)
+2. 태블릿으로 그 주소에 한 번 접속 → 브라우저 메뉴 **"홈 화면에 추가"**.
 3. 이후 비행기 모드에서도 홈 화면 아이콘으로 실행된다.
 
 ## 기능 요약
