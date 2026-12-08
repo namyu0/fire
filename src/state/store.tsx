@@ -11,14 +11,11 @@ export const STORAGE_KEY = 'fgc.operation.v1';
 
 interface RootState {
   operation: OperationState | null;
-  /** 앱 시작 시 저장된 작전을 복원했는지 */
-  restored: boolean;
 }
 
 type RootAction =
   | { type: 'startOperation'; siteName: string; at: number; id: string }
   | { type: 'discardOperation' }
-  | { type: 'dismissRestored' }
   | OperationAction;
 
 function rootReducer(state: RootState, action: RootAction): RootState {
@@ -26,14 +23,11 @@ function rootReducer(state: RootState, action: RootAction): RootState {
     case 'startOperation':
       // 진행 중(미종료) 작전이 있으면 새 작전을 시작하지 않는다.
       if (state.operation && state.operation.status === 'active') return state;
-      return { operation: createOperation(action.siteName, action.at, action.id), restored: false };
+      return { operation: createOperation(action.siteName, action.at, action.id) };
     case 'discardOperation':
-      // 종료 + 이미지 생성이 끝난 작전만 정리할 수 있다.
-      if (state.operation && (state.operation.status !== 'ended' || !state.operation.imageGeneratedAt))
-        return state;
-      return { operation: null, restored: false };
-    case 'dismissRestored':
-      return { ...state, restored: false };
+      // 종료된 작전만 정리할 수 있다.
+      if (state.operation && state.operation.status !== 'ended') return state;
+      return { operation: null };
     default:
       if (!state.operation) return state;
       return { ...state, operation: operationReducer(state.operation, action) };
@@ -43,17 +37,14 @@ function rootReducer(state: RootState, action: RootAction): RootState {
 function loadInitial(): RootState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { operation: null, restored: false };
-    const op = reviveOperation(JSON.parse(raw));
-    return { operation: op, restored: !!op };
+    return { operation: raw ? reviveOperation(JSON.parse(raw)) : null };
   } catch {
-    return { operation: null, restored: false };
+    return { operation: null };
   }
 }
 
 interface StoreValue {
   operation: OperationState | null;
-  restored: boolean;
   dispatch: (a: RootAction) => void;
 }
 
@@ -72,10 +63,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [state.operation]);
 
-  const value = useMemo(
-    () => ({ operation: state.operation, restored: state.restored, dispatch }),
-    [state.operation, state.restored],
-  );
+  const value = useMemo(() => ({ operation: state.operation, dispatch }), [state.operation]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

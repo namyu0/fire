@@ -27,8 +27,4 @@ export interface OperationState {
   squads: Record<string, SquadRuntime>;
   /** 구역 내 표시 순서 (배치된 순서) */
   order: Record<PlacedZone, string[]>;
-  /** 보고용 PNG 생성 성공 시각 */
-  imageGeneratedAt: number | null;
-  /** PNG 저장/공유 실행 시각 */
-  imageSavedAt: number | null;
 }

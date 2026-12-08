@@ -3,10 +3,8 @@ import {
   computeStats,
   createOperation,
   currentSortieMs,
-  latestSortieMs,
   operationReducer as r,
   reviveOperation,
-  sortieCount,
   totalOperationMs,
 } from './operation';
 
@@ -42,7 +40,7 @@ describe('타이머 규칙', () => {
     const sq = s.squads[A];
     expect(currentSortieMs(sq, t)).toBe(10 * MIN);
     expect(totalOperationMs(sq, t)).toBe(45 * MIN);
-    expect(sortieCount(sq)).toBe(3);
+    expect(sq.completedSorties.length).toBe(2);
     expect(sq.firstDeployedAt).toBe(T0); // 최초 투입 시각은 유지
   });
 
@@ -52,7 +50,6 @@ describe('타이머 규칙', () => {
     s = r(s, { type: 'move', squadId: A, to: 'safety', at: T0 + 7 * MIN });
     const sq = s.squads[A];
     expect(currentSortieMs(sq, T0 + 60 * MIN)).toBeNull();
-    expect(latestSortieMs(sq, T0 + 60 * MIN)).toBe(7 * MIN);
     expect(totalOperationMs(sq, T0 + 60 * MIN)).toBe(7 * MIN);
   });
 

@@ -1,4 +1,4 @@
-import { ALL_SQUAD_IDS, SQUAD_INFO, STATIONS } from '../config/stations';
+import { ALL_SQUAD_IDS } from '../config/stations';
 import type { OperationState, SquadRuntime, Zone } from './types';
 
 /* ───────────────────────── 생성 ───────────────────────── */
@@ -24,8 +24,6 @@ export function createOperation(siteName: string, at: number, id: string): Opera
     endedAt: null,
     squads: Object.fromEntries(ALL_SQUAD_IDS.map((sid) => [sid, emptySquad(sid)])),
     order: { hot: [], safety: [] },
-    imageGeneratedAt: null,
-    imageSavedAt: null,
   };
 }
 
@@ -35,9 +33,7 @@ export type OperationAction =
   | { type: 'move'; squadId: string; to: Zone; at: number }
   | { type: 'setHeadcount'; squadId: string; value: number | null }
   | { type: 'setSiteName'; siteName: string }
-  | { type: 'end'; at: number }
-  | { type: 'imageGenerated'; at: number }
-  | { type: 'imageSaved'; at: number };
+  | { type: 'end'; at: number };
 
 /**
  * 순수 리듀서. 모든 시각은 액션으로 전달받는다(테스트 가능, 재실행해도 결과 동일).
@@ -60,10 +56,6 @@ export function operationReducer(state: OperationState, action: OperationAction)
       return { ...state, siteName: action.siteName.trim() || state.siteName };
     case 'end':
       return endOperation(state, action.at);
-    case 'imageGenerated':
-      return { ...state, imageGeneratedAt: action.at };
-    case 'imageSaved':
-      return { ...state, imageSavedAt: action.at };
   }
 }
 
@@ -113,7 +105,6 @@ function endOperation(state: OperationState, at: number): OperationState {
   const squads = Object.fromEntries(
     Object.values(state.squads).map((sq) => [sq.id, closeSortie(sq, at)]),
   );
-  // 분대의 최종 위치(zone)는 그대로 유지 → "Hot Zone 투입 중 종료" / "Safety Zone 대기" 구분
   return { ...state, status: 'ended', endedAt: at, squads };
 }
 
@@ -127,21 +118,9 @@ export function currentSortieMs(sq: SquadRuntime, now: number): number | null {
   return Math.max(0, now - sq.sortieStartedAt);
 }
 
-/** 가장 최근 회차 시간: 진행 중이면 진행 중 회차, 아니면 마지막으로 마감된 회차 */
-export function latestSortieMs(sq: SquadRuntime, now: number): number | null {
-  const cur = currentSortieMs(sq, now);
-  if (cur !== null) return cur;
-  return sq.completedSorties.length ? sq.completedSorties[sq.completedSorties.length - 1] : null;
-}
-
-/** 누적 작전 시간 = 마감된 회차 합 + 진행 중 회차 */
+/** 누적 작전 시간 = 마감된 회차 합 + 진행 중 회차 (Hot Zone에서만 흐르고 Safety Zone에서는 멈춤) */
 export function totalOperationMs(sq: SquadRuntime, now: number): number {
   return sum(sq.completedSorties) + (currentSortieMs(sq, now) ?? 0);
-}
-
-/** 투입 회차 수 (진행 중 회차 포함) */
-export function sortieCount(sq: SquadRuntime): number {
-  return sq.completedSorties.length + (sq.sortieStartedAt !== null ? 1 : 0);
 }
 
 export interface ZoneStats {
@@ -179,14 +158,6 @@ export function computeStats(state: OperationState): OperationStats {
       unconfirmedSquads: hot.unconfirmedSquads + safety.unconfirmedSquads,
     },
   };
-}
-
-/** 소방서별로 묶은 분대 목록 (설정 순서 유지) */
-export function squadsByStation(state: OperationState) {
-  return STATIONS.map((station) => ({
-    station,
-    squads: station.squads.map((cfg) => ({ info: SQUAD_INFO[cfg.id], rt: state.squads[cfg.id] })),
-  }));
 }
 
 /* ───────────────────────── 저장 데이터 검증 ───────────────────────── */

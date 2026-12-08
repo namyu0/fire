@@ -3,7 +3,6 @@
 @theme {
   --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
     "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
 }
 
 html,
@@ -14,9 +13,8 @@ body,
 
 body {
   margin: 0;
-  background: #e2e8f0;
-  color: #0f172a;
-  /* 현장 조작 중 텍스트 선택 · 길게 누르기 메뉴 · 더블탭 확대 방지 */
+  background: #f4f4f5;
+  color: #18181b;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -30,12 +28,10 @@ input {
   user-select: text;
 }
 
-/* 타이머 숫자 폭 고정 → 매초 글자가 흔들리지 않게 */
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* 세로 모드 안내 (가로 모드 전용 화면) */
 .portrait-warning {
   display: none;
 }

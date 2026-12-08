@@ -9,121 +9,133 @@ import {
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
-  type DragStartEvent,
 } from '@dnd-kit/core';
 import { useMemo, useState } from 'react';
 import { SQUAD_INFO } from '../config/stations';
-import { formatDuration } from '../lib/time';
-import { computeStats, totalOperationMs } from '../state/operation';
+import { computeStats } from '../state/operation';
 import { useStore } from '../state/store';
 import type { OperationState, Zone } from '../state/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RosterPanel } from './RosterPanel';
-import { DraggableSquadCard, DragPreview, type SquadCardActions } from './SquadCard';
+import { DragPreview, SquadCard } from './SquadCard';
 import { TopBar } from './TopBar';
 import { ZonePanel } from './ZonePanel';
 
-/** 손가락 위치 기준 판정 → 실패 시 카드 영역 겹침으로 보조 */
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
   return hits.length ? hits : rectIntersection(args);
 };
 
-interface Props {
-  op: OperationState;
-  now: number;
-  onRequestEnd: () => void;
-}
+type Dialog = { kind: 'end' } | { kind: 'new' } | { kind: 'unplace'; squadId: string } | null;
 
-export function CommandBoard({ op, now, onRequestEnd }: Props) {
+export function CommandBoard({ op, now }: { op: OperationState; now: number }) {
   const { dispatch } = useStore();
   const locked = op.status !== 'active';
   const stats = useMemo(() => computeStats(op), [op]);
   const [dragging, setDragging] = useState<string | null>(null);
-  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
 
-  // 마우스: 6px 이상 움직이면 드래그 / 터치: 0.15초 누른 뒤 드래그(빠른 스와이프는 목록 스크롤)
+  // 마우스: 6px 이동 시 드래그 / 터치: 0.15초 누른 뒤 드래그 (짧게 쓸면 스크롤, 짧게 누르면 선택)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
   );
 
-  const actions: SquadCardActions = useMemo(
-    () => ({
-      // 배치 완료 시각 = 버튼/드롭 순간의 실제 시각 → Hot Zone이면 즉시 타이머 시작
-      onMove: (squadId: string, to: Zone) => dispatch({ type: 'move', squadId, to, at: Date.now() }),
-      onHeadcount: (squadId: string, value: number | null) => dispatch({ type: 'setHeadcount', squadId, value }),
-      onCancelPlacement: (squadId: string) => {
-        const sq = op.squads[squadId];
-        const hasRecord = sq.headcount !== null || sq.firstDeployedAt !== null;
-        if (hasRecord) setCancelTarget(squadId);
-        else dispatch({ type: 'move', squadId, to: 'roster', at: Date.now() });
-      },
-    }),
-    [dispatch, op.squads],
-  );
+  const move = (squadId: string, to: Zone) => {
+    setSelected(null);
+    const sq = op.squads[squadId];
+    if (sq.zone === to) return;
+    // 목록으로 되돌리면 기록이 지워지므로, 기록이 있을 때만 확인
+    if (to === 'roster' && (sq.headcount !== null || sq.firstDeployedAt !== null)) {
+      setDialog({ kind: 'unplace', squadId });
+      return;
+    }
+    dispatch({ type: 'move', squadId, to, at: Date.now() });
+  };
 
-  const onDragStart = (e: DragStartEvent) => setDragging(String(e.active.id));
+  const onHeadcount = (squadId: string, value: number | null) => dispatch({ type: 'setHeadcount', squadId, value });
+  const onSelect = (id: string) => setSelected((s) => (s === id ? null : id));
+  const tapZone = (zone: Zone) => () => selected && move(selected, zone);
+
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
     const to = e.over?.id;
-    if (to !== 'hot' && to !== 'safety') return;
-    dispatch({ type: 'move', squadId: String(e.active.id), to, at: Date.now() });
+    if (to === 'hot' || to === 'safety' || to === 'roster') move(String(e.active.id), to);
   };
 
-  const cancelSq = cancelTarget ? op.squads[cancelTarget] : null;
+  const card = (id: string) => (
+    <SquadCard key={id} squad={op.squads[id]} now={now} locked={locked} selected={selected === id}
+      onSelect={onSelect} onHeadcount={onHeadcount} />
+  );
+
+  const selZone = selected ? op.squads[selected].zone : null;
+  const unplace = dialog?.kind === 'unplace' ? SQUAD_INFO[dialog.squadId] : null;
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar op={op} stats={stats} now={now} onEnd={onRequestEnd} />
+      <TopBar op={op} stats={stats} onEnd={() => setDialog({ kind: 'end' })} onNew={() => setDialog({ kind: 'new' })} />
 
-      {locked && (
-        <div className="bg-slate-700 px-4 py-1.5 text-center text-base font-bold text-white">
-          작전이 종료되어 분대 이동과 인원 수정이 잠겨 있습니다 (읽기 전용)
-        </div>
-      )}
-
-      <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd}
-        onDragCancel={() => setDragging(null)}>
-        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_18.5rem] gap-2.5 p-2.5">
-          <ZonePanel zone="hot" stats={stats.hot} locked={locked} empty={op.order.hot.length === 0}>
-            {op.order.hot.map((id) => (
-              <DraggableSquadCard key={id} squad={op.squads[id]} now={now} locked={locked} actions={actions} />
-            ))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={(e) => {
+          setSelected(null);
+          setDragging(String(e.active.id));
+        }}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setDragging(null)}
+      >
+        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_17rem] gap-2 p-2">
+          <ZonePanel zone="hot" stats={stats.hot} locked={locked} armed={!!selected && selZone !== 'hot'} onTap={tapZone('hot')}>
+            {op.order.hot.map(card)}
           </ZonePanel>
-          <ZonePanel zone="safety" stats={stats.safety} locked={locked} empty={op.order.safety.length === 0}>
-            {op.order.safety.map((id) => (
-              <DraggableSquadCard key={id} squad={op.squads[id]} now={now} locked={locked} actions={actions} />
-            ))}
+          <ZonePanel zone="safety" stats={stats.safety} locked={locked} armed={!!selected && selZone !== 'safety'} onTap={tapZone('safety')}>
+            {op.order.safety.map(card)}
           </ZonePanel>
-          <RosterPanel op={op} now={now} locked={locked} actions={actions} />
+          <RosterPanel op={op} now={now} locked={locked} selected={selected} armed={!!selected && selZone !== 'roster'}
+            onTap={tapZone('roster')} onSelect={onSelect} onHeadcount={onHeadcount} />
         </main>
         <DragOverlay dropAnimation={null}>{dragging ? <DragPreview squadId={dragging} /> : null}</DragOverlay>
       </DndContext>
 
       <ConfirmDialog
-        open={!!cancelSq}
-        title="배치 취소"
-        confirmLabel="목록으로 되돌리기"
-        tone="danger"
-        onCancel={() => setCancelTarget(null)}
+        open={dialog?.kind === 'end'}
+        title="작전을 종료할까요?"
+        confirmLabel="종료"
+        danger
+        onCancel={() => setDialog(null)}
         onConfirm={() => {
-          if (cancelTarget) dispatch({ type: 'move', squadId: cancelTarget, to: 'roster', at: Date.now() });
-          setCancelTarget(null);
+          setDialog(null);
+          setSelected(null);
+          dispatch({ type: 'end', at: Date.now() });
         }}
       >
-        {cancelSq && (
-          <>
-            <p className="font-bold">
-              {SQUAD_INFO[cancelSq.id].station.name} {SQUAD_INFO[cancelSq.id].name}
-            </p>
-            <p className="mt-2">
-              잘못 배치한 분대를 우측 목록으로 되돌립니다. 이 분대의 인원수
-              {cancelSq.headcount !== null ? `(${cancelSq.headcount}명)` : ''}와 작전 시간 기록
-              {cancelSq.firstDeployedAt ? `(누적 ${formatDuration(totalOperationMs(cancelSq, now))})` : ''}이 삭제됩니다.
-            </p>
-          </>
-        )}
+        모든 시간이 멈추고 더 이상 수정할 수 없습니다.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={dialog?.kind === 'new'}
+        title="새 작전을 시작할까요?"
+        confirmLabel="새 작전"
+        onCancel={() => setDialog(null)}
+        onConfirm={() => dispatch({ type: 'discardOperation' })}
+      >
+        현재 작전 기록은 지워집니다.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={!!unplace}
+        title={unplace ? `${unplace.station.name} ${unplace.name}` : ''}
+        confirmLabel="되돌리기"
+        danger
+        onCancel={() => setDialog(null)}
+        onConfirm={() => {
+          if (dialog?.kind === 'unplace') dispatch({ type: 'move', squadId: dialog.squadId, to: 'roster', at: Date.now() });
+          setDialog(null);
+        }}
+      >
+        목록으로 되돌리면 인원과 작전 시간이 지워집니다.
       </ConfirmDialog>
     </div>
   );

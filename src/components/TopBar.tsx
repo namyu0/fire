@@ -5,58 +5,48 @@ import type { OperationState } from '../state/types';
 interface Props {
   op: OperationState;
   stats: OperationStats;
-  now: number;
   onEnd: () => void;
+  onNew: () => void;
 }
 
-function Stat({ label, value, unit, sub, tone = 'default' }: { label: string; value: number; unit: string; sub?: string; tone?: 'default' | 'hot' | 'safe' }) {
-  const color = tone === 'hot' ? 'text-red-300' : tone === 'safe' ? 'text-emerald-300' : 'text-white';
+function Item({ label, value, className = '' }: { label: string; value: string; className?: string }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center rounded-lg bg-slate-800 px-3 py-1.5 ring-1 ring-slate-700" data-stat={label}>
-      <div className="truncate text-[13px] font-bold text-slate-300">{label}</div>
-      <div className={`tabular text-[1.75rem] font-extrabold leading-none ${color}`}>
-        {value}
-        <span className="ml-0.5 text-base font-bold text-slate-300">{unit}</span>
-      </div>
-      <div className={`h-4 truncate text-xs font-bold ${sub ? 'text-amber-300' : ''}`}>{sub ?? ''}</div>
+    <div className="border-l border-zinc-200 px-4" data-stat={label}>
+      <div className="text-xs text-zinc-500">{label}</div>
+      <div className={`tabular text-2xl font-semibold leading-tight ${className}`}>{value}</div>
     </div>
   );
 }
 
-const unconfirmed = (n: number) => (n > 0 ? `미확인 ${n}개 분대` : undefined);
-
-export function TopBar({ op, stats, now, onEnd }: Props) {
+export function TopBar({ op, stats, onEnd, onNew }: Props) {
   const active = op.status === 'active';
   return (
-    <header className="flex items-stretch gap-3 bg-slate-900 px-3 py-2 text-white">
-      <div className="flex w-[18rem] shrink-0 flex-col justify-center">
-        <div className="flex items-center gap-2">
-          <span className={`whitespace-nowrap rounded px-2 py-0.5 text-sm font-extrabold ${active ? 'bg-red-600 text-white' : 'bg-slate-500 text-white'}`} data-testid="op-status">
-            {active ? '● 작전 중' : '작전 종료'}
-          </span>
-          <span className="text-xs font-bold text-slate-400">재난 현장</span>
-        </div>
-        <div className="line-clamp-2 text-xl font-extrabold leading-snug" title={op.siteName}>{op.siteName}</div>
-        <div className="tabular whitespace-nowrap text-sm font-semibold text-slate-300">
-          시작 {formatClock(op.startedAt)} · {active ? '현재' : '종료'} {formatClock(active ? now : op.endedAt!)}
+    <header className="flex items-center border-b border-zinc-300 bg-white px-4 py-2">
+      <div className="min-w-0 flex-1 pr-4">
+        <div className="truncate text-xl font-bold" title={op.siteName}>{op.siteName}</div>
+        <div className="tabular text-sm text-zinc-500">
+          {formatClock(op.startedAt)} 시작{!active && op.endedAt ? ` · ${formatClock(op.endedAt)} 종료` : ''}
+          {stats.total.unconfirmedSquads > 0 && (
+            <span className="ml-2 text-amber-700">인원 미입력 {stats.total.unconfirmedSquads}개 분대</span>
+          )}
         </div>
       </div>
 
-      <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5">
-        <Stat label="총 출동 인원" value={stats.total.personnel} unit="명" sub={unconfirmed(stats.total.unconfirmedSquads)} />
-        <Stat label="HOT 투입 인원" value={stats.hot.personnel} unit="명" tone="hot" sub={unconfirmed(stats.hot.unconfirmedSquads)} />
-        <Stat label="SAFETY 대기 인원" value={stats.safety.personnel} unit="명" tone="safe" sub={unconfirmed(stats.safety.unconfirmedSquads)} />
-        <Stat label="HOT 투입 분대" value={stats.hot.squads} unit="개" tone="hot" />
-        <Stat label="SAFETY 대기 분대" value={stats.safety.squads} unit="개" tone="safe" />
-      </div>
+      <Item label="총 인원" value={`${stats.total.personnel}명`} />
+      <Item label="Hot Zone" value={`${stats.hot.personnel}명 / ${stats.hot.squads}개`} className="text-red-700" />
+      <Item label="Safety Zone" value={`${stats.safety.personnel}명 / ${stats.safety.squads}개`} className="text-green-700" />
 
-      <button
-        type="button"
-        onClick={onEnd}
-        className="w-32 shrink-0 rounded-xl border-4 border-white bg-red-600 text-2xl font-black tracking-tight text-white shadow-[0_0_0_3px_#dc2626] active:bg-red-800"
-      >
-        {active ? '작전 종료' : '종료 결과'}
-      </button>
+      <div className="ml-4">
+        {active ? (
+          <button type="button" onClick={onEnd} className="h-12 rounded bg-red-600 px-5 text-lg font-semibold text-white active:bg-red-800">
+            작전 종료
+          </button>
+        ) : (
+          <button type="button" onClick={onNew} className="h-12 rounded bg-zinc-900 px-5 text-lg font-semibold text-white active:bg-zinc-700">
+            새 작전
+          </button>
+        )}
+      </div>
     </header>
   );
 }
