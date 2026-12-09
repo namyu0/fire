@@ -23,7 +23,9 @@ export function TopBar({ op, stats, onEnd, onNew }: Props) {
   return (
     <header className="flex items-center border-b border-zinc-300 bg-white px-4 py-2">
       <div className="min-w-0 flex-1 pr-4">
-        <div className="truncate text-xl font-bold">화재 지휘 시스템</div>
+        <div className="truncate text-xl font-bold">
+          화재 지휘 시스템 <span className="ml-1 align-middle text-xs font-normal text-zinc-400">데모</span>
+        </div>
         <div className="tabular text-sm text-zinc-500">
           {formatClock(op.startedAt)} 시작{!active && op.endedAt ? ` · ${formatClock(op.endedAt)} 종료` : ''}
           {stats.total.unconfirmedSquads > 0 && (

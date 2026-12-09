@@ -6,6 +6,7 @@ export function StartScreen() {
     <div className="flex h-full items-center justify-center p-8">
       <div className="w-full max-w-sm text-center">
         <h1 className="text-2xl font-bold">화재 지휘 시스템</h1>
+        <p className="mt-1 text-sm text-zinc-400">데모 버전 · 소방서·분대는 예시 데이터</p>
         <button
           type="button"
           onClick={() => dispatch({ type: 'startOperation', siteName: '', at: Date.now(), id: newOperationId() })}
