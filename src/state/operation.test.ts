@@ -10,8 +10,8 @@ import {
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 11, 8, 5, 0, 0);
-const A = 'dongnae-sup1';
-const B = 'saha-res1';
+const A = 'dongnae-01';
+const B = 'saha-06';
 
 describe('타이머 규칙', () => {
   it('Hot Zone 진입 즉시 타이머가 시작된다 (인원수 입력과 무관)', () => {
@@ -75,9 +75,9 @@ describe('인원 집계', () => {
     let s = createOperation('테스트', T0, 'op');
     s = r(s, { type: 'move', squadId: A, to: 'hot', at: T0 });
     s = r(s, { type: 'move', squadId: B, to: 'hot', at: T0 });
-    s = r(s, { type: 'move', squadId: 'busanjin-sup1', to: 'safety', at: T0 });
+    s = r(s, { type: 'move', squadId: 'busanjin-01', to: 'safety', at: T0 });
     s = r(s, { type: 'setHeadcount', squadId: A, value: 4 });
-    s = r(s, { type: 'setHeadcount', squadId: 'busanjin-sup1', value: 0 });
+    s = r(s, { type: 'setHeadcount', squadId: 'busanjin-01', value: 0 });
     const st = computeStats(s);
     expect(st.hot).toEqual({ squads: 2, personnel: 4, unconfirmedSquads: 1 });
     expect(st.safety).toEqual({ squads: 1, personnel: 0, unconfirmedSquads: 0 });
